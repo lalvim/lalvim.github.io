@@ -1,0 +1,66 @@
+name: Academic website
+on:
+  push:
+    branches: [main]
+    paths:
+      - academic.mjs
+      - site.css
+      - publications.bib
+      - mentoring.json
+      - public/profile.jpg
+      - .github/workflows/academic.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Generate pages and check internal links
+        run: node academic.mjs && node --check dist/ui.js
+      - name: Test mobile and desktop layouts, navigation, filters and citations
+        run: |
+          npm install --prefix "$RUNNER_TEMP/check" --no-audit --no-fund --ignore-scripts playwright-core@1.55.1
+          python3 -m http.server 8078 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/web.log" 2>&1 &
+          trap 'kill $!' EXIT
+          cd "$RUNNER_TEMP/check"
+          node <<'CHECK'
+          const {chromium}=require('playwright-core'),assert=require('node:assert');
+          (async()=>{let b=await chromium.launch({executablePath:'/usr/bin/google-chrome',});try{let page=await b.newPage({permissions:['clipboard-read','clipboard-write']});let go=async path=>page.goto('http://127.0.0.1:8078'+path);page.on('pageerror',console.error)
+          for(let width of [1280,390,320]){
+          await page.setViewportSize({width,height:850})
+          for(let p of ['','pt/'])for(let x of ['','projects/','publications/','supervision/','teaching/','software/','cv/','blog/','seminar/']){
+          await go('/'+p+x);if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Overflow on '+p+x+' at '+width)
+          
+          }}
+          await go('/');await page.click('#menu');await page.click('nav a[href="/publications/"]');await page.fill('#search','SLF-FST');assert.equal(await page.locator('[data-kind]:visible').count(),1)
+          await page.click('article:not([hidden]) summary');await page.click('article:not([hidden]) details button');await page.waitForFunction(()=>document.querySelector('details[open] button').textContent.includes('✓'))
+          await page.click('.tools a');assert(page.url().includes('/pt/publications/'));await page.selectOption('#kind','Capítulo');assert.equal(await page.locator('[data-kind]:visible').count(),2)
+          await go('/pt/supervision/');await page.selectOption('#topic','Em andamento');assert.equal(await page.locator('[data-kind]:visible').count(),18);await page.click('#theme');await page.reload();assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');console.log('ok')
+          }finally{await b.close()}})()
+          CHECK
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

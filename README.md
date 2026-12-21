@@ -1,3 +1,33 @@
+# Leandro Alvim · Site acadêmico
+
+[English](https://lalvim.github.io/) · [Português](https://lalvim.github.io/pt/) · [Lattes](https://lattes.cnpq.br/3810771931191838)
+
+A versão pública é gerada na branch `main` pelo fluxo [Academic website](.github/workflows/academic.yml). A importação inicial usou o currículo atualizado em 18/12/2026. A sincronização com o Lattes é manual.
+
+## Atualizar o site
+
+- **Publicações** — edite [publications.bib](publications.bib). Duplique um registro do mesmo tipo, escolha uma chave única e mantenha um campo por linha entre chaves. Separe autores com ` and `. Use o DOI sem o prefixo de URL. Preserve as chaves existentes para manter os links. Ajuste a função `area` e a lista de destaques em [academic.mjs](academic.mjs) conforme necessário.
+- **Orientações** — cada linha em [mentoring.json](mentoring.json) contém nome, título, ano, em andamento, nível, instituição e coorientação. Use `true` ou `false` nos dois campos lógicos. O ano indica início quando em andamento e conclusão nos demais casos. Níveis de 0 a 4 correspondem a doutorado, mestrado, TCC, iniciação científica e monitoria. Inclua apenas dados públicos.
+- **Textos** — em [academic.mjs](academic.mjs), a função `t` recebe as versões em inglês e português. Revise também a data da fonte no rodapé ao atualizar o currículo.
+- **Visual** — edite [site.css](site.css) ou substitua `public/profile.jpg`.
+
+## Testar e publicar
+
+Com Node.js 22 e Python 3, execute na raiz do repositório:
+
+```sh
+node academic.mjs
+python3 -m http.server 8000 --directory dist
+```
+
+Abra http://localhost:8000/. O gerador verifica links internos. Ao atualizar os arquivos acima na `main`, o GitHub Actions testa a navegação, os filtros, o BibTeX e o layout antes de publicar. Confira a execução na aba Actions. A pasta `dist` é gerada automaticamente.
+
+## Histórico
+
+Os arquivos Astrofy e as instruções abaixo pertencem à versão anterior. O fluxo antigo da branch `gh-pages` também pode publicar no mesmo endereço. Para atualizar o site acadêmico, use a `main`.
+
+---
+
 # Astrofy | Personal Portfolio Website Template
 
 ![Astrofy | Personal Porfolio Website Template](public/social_img.png)
